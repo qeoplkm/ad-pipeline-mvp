@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""Minimal Chinese audio-description pipeline.
+"""Minimal audio-description pipeline (English by default, Mandarin with --lang zh).
 
-    python run.py --video clip.mp4 --out out/ [--srt clip.srt] [--provider gemini|claude|openai|mock]
+    python run.py --video clip.mp4 --out out/ [--srt clip.srt] [--lang en|zh] [--provider gemini|claude|openai|mock]
 
 Outputs (under --out): windows.json, grids/*.jpg, narrations.json, tts/*.wav, ad.vtt, mixed.mp3 (+ ad_track.wav,
 dialogue.json, scenes.json, stats.json, timings.json, report.md).
@@ -22,7 +22,7 @@ from adpipe.util import PROJECT_ROOT, Timings, load_dotenv, log, read_json, setu
 
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--video", required=True, help="input mp4/mkv (3-10 min Chinese clip)")
+    ap.add_argument("--video", required=True, help="input mp4/mkv (3-10 min clip)")
     ap.add_argument("--out", default="out", help="output directory")
     ap.add_argument("--lang", default="en", choices=["en", "zh"], help="language of the film / narration (default en)")
     ap.add_argument("--srt", help="optional subtitle file; cue times are used and calibrated with VAD")
@@ -39,7 +39,7 @@ def parse_args():
     ap.add_argument("--reuse", action="store_true", help="reuse existing stems/dialogue/shots/LLM responses in --out")
     ap.add_argument("--density", type=float, default=1.0,
                     help="share of each dialogue gap narration may fill, 0.3-1.0 (default 1.0)")
-    ap.add_argument("--max-windows", type=int, help="only process the first N windows (cheap test runs)")
+    ap.add_argument("--max-windows", type=int, help="only process the first N windows (cheap test runs; 0 = all)")
     ap.add_argument("--stop-after", choices=["audio", "dialogue", "windows", "grids", "llm", "tts"])
     ap.add_argument("--clean", action="store_true", help="delete --out first")
     args = ap.parse_args()

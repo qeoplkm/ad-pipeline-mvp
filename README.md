@@ -44,7 +44,7 @@ Useful options:
 - `--srt` uses subtitle timing, with cue edges snapped to detected speech. Without it the pipeline transcribes: faster-whisper `large-v3-turbo` for English, FunASR paraformer-zh for Mandarin, WhisperX as a fallback (`pip install -e .[whisperx]`).
 - `--reuse` reuses stems, dialogue, shots, LLM responses and TTS already in `--out`. LLM responses are reused only if the request is byte-identical.
 - `--density 0.3–1.0` sets how much of each dialogue gap narration may fill (default 1.0; 0.5 leaves about half of each gap silent).
-- `--max-windows N` processes only the first N windows, for cheap API tests. `--stop-after windows|grids|llm|tts` stops early for debugging.
+- `--max-windows N` processes only the first N windows, for cheap API tests (0 means all). `--stop-after windows|grids|llm|tts` stops early for debugging.
 - `characters.json` is a hand-filled cast list (name + visible description). Leave it empty and the model uses consistent visible identifiers ("the woman in the red dress").
 - Model weights (demucs, FunASR, Whisper) download into the project's `.cache/`.
 
