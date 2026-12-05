@@ -8,6 +8,7 @@ import numpy as np
 
 from .config import Config
 from .util import fmt_short, log, overlaps
+from .windows import _alpha_suffix
 
 
 def detect_shots(video: Path, duration: float) -> list[tuple[float, float]]:
@@ -49,7 +50,7 @@ def group_scenes(shots: list[tuple[float, float]], windows: list[dict], cfg: Con
         wids = sc["window_ids"]
         chunks = [wids[j:j + cfg.scene_max_windows] for j in range(0, len(wids), cfg.scene_max_windows)] or [[]]
         for k, chunk in enumerate(chunks):
-            bid = f"s{i:02d}" + (chr(ord('a') + k) if len(chunks) > 1 else "")
+            bid = f"s{i:02d}" + (_alpha_suffix(k) if len(chunks) > 1 else "")
             batches.append({"id": bid, "scene_index": i, "start": sc["start"], "end": sc["end"],
                             "window_ids": chunk})
     for w in windows:
