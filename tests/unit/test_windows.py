@@ -1,7 +1,7 @@
 import math
 
 from adpipe.config import Config
-from adpipe.windows import compute_windows, split_long_windows
+from adpipe.windows import _alpha_suffix, compute_windows, split_long_windows
 
 
 def lines(*spans):
@@ -87,6 +87,26 @@ def test_long_shot_piece_is_refined_by_time():
     assert all(x["duration"] <= cfg.long_window for x in out)
     assert out[0]["start"] == 248.0 and out[-1]["end"] == 285.0
     assert [x["start"] for x in out][:3] == [248.0, 253.0, 258.0]
+
+
+def test_part_suffix_stays_letters_past_z():
+    assert _alpha_suffix(0) == "a" and _alpha_suffix(25) == "z"
+    assert _alpha_suffix(26) == "aa" and _alpha_suffix(27) == "ab"
+
+
+def test_long_window_with_many_cuts_keeps_letter_ids():
+    # A two-minute gap and a cut every 4 s is 30 pieces. chr(ord('a') + k) named the 27th w001{.
+    cfg = Config(lang="en")
+    w = {"id": "w001", "start": 0.0, "end": 120.0, "duration": 120.0, "budget": 0, "budget_short": 0}
+    shots = [(i * 4.0, (i + 1) * 4.0) for i in range(30)]
+    out, n = split_long_windows([w], shots, cfg)
+    ids = [x["id"] for x in out]
+    assert n == 1 and len(out) == 30
+    assert ids[0] == "w001a" and ids[25] == "w001z" and ids[26] == "w001aa"
+    assert ids[-1] == "w001ad"
+    assert all(x["id"].isalnum() for x in out)
+    assert all(x["duration"] <= cfg.long_window for x in out)
+    assert out[0]["start"] == 0.0 and out[-1]["end"] == 120.0
 
 
 def test_density_scales_budget():
