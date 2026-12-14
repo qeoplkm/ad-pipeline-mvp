@@ -377,7 +377,10 @@ def static(name: str):
 
 def main():
     import uvicorn
-    port = int(os.environ.get("AD_UI_PORT", "8765"))
+    raw = os.environ.get("AD_UI_PORT", "8765").strip()
+    port = int(raw) if raw.isascii() and raw.isdigit() else 0
+    if not 1 <= port <= 65535:
+        sys.exit(f"AD_UI_PORT must be a port number from 1 to 65535, got {raw!r}")
     print(f"AD pipeline UI: http://127.0.0.1:{port}")
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
