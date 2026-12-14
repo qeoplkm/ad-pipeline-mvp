@@ -118,9 +118,22 @@ def compute_windows(speech: list[tuple[float, float]], duration: float, transien
     return windows, stats
 
 
+def _alpha_suffix(index: int) -> str:
+    """0 -> 'a', 25 -> 'z', 26 -> 'aa'. Spreadsheet column labels, lowercase.
+
+    A single chr(ord('a') + index) becomes '{' at 26, then '|', '}', '~'. Those land in grid
+    filenames (grids/w001{.jpg) and WebVTT cue ids."""
+    n = index + 1
+    chars: list[str] = []
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        chars.append(chr(ord("a") + rem))
+    return "".join(reversed(chars))
+
+
 def split_long_windows(windows: list[dict], shots: list[tuple[float, float]], cfg: Config) -> tuple[list[dict], int]:
     """Split windows longer than cfg.long_window at shot boundaries so each narration plays over the shots it
-    describes. Sub-windows keep the parent's context and get ids like w011a, w011b."""
+    describes. Sub-windows keep the parent's context and get ids like w011a, w011b, and w011aa after z."""
     out, n_split = [], 0
     for w in windows:
         if w["duration"] <= cfg.long_window:
@@ -152,7 +165,7 @@ def split_long_windows(windows: list[dict], shots: list[tuple[float, float]], cf
             dur = b - a
             budget = cfg.budget_for(dur)
             key = "max_words" if cfg.lang == "en" else "max_chars"
-            sub.update({"id": f"{w['id']}{chr(ord('a') + k)}", "parent": w["id"], "part": [k + 1, len(parts)],
+            sub.update({"id": f"{w['id']}{_alpha_suffix(k)}", "parent": w["id"], "part": [k + 1, len(parts)],
                         "split_by": "shots+time" if n_time else "shots",
                         "start": round(a, 3), "end": round(b, 3), "duration": round(dur, 3),
                         "budget": budget, "budget_short": max(0, int(math.floor(budget * cfg.short_ratio))),
