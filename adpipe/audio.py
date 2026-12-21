@@ -7,23 +7,63 @@ from pathlib import Path
 from .util import log, run_cmd
 
 
+def _parse_float(value) -> float | None:
+    if value in (None, "", "N/A"):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_frame_rate(rate) -> float | None:
+    """Parse an ffprobe rate such as '25/1' or '30000/1001'. None if the value is unusable."""
+    if rate in (None, "", "N/A", "0/0"):
+        return None
+    text = str(rate).strip()
+    try:
+        if "/" in text:
+            num_s, den_s = text.split("/", 1)
+            den = float(den_s)
+            if den == 0:
+                return None
+            fps = float(num_s) / den
+        else:
+            fps = float(text)
+    except ValueError:
+        return None
+    return fps if fps > 0 else None
+
+
+def _probe_duration_from(info: dict, stream: dict | None = None) -> float:
+    stream = stream or {}
+    for value in ((info.get("format") or {}).get("duration"), stream.get("duration")):
+        duration = _parse_float(value)
+        if duration is not None and duration >= 0:
+            return duration
+    raise RuntimeError("ffprobe did not report a duration for this video")
+
+
 def probe_duration(video: Path) -> float:
-    res = run_cmd(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                   "-of", "json", str(video)])
-    return float(json.loads(res.stdout)["format"]["duration"])
+    res = run_cmd(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                   "-show_entries", "stream=duration",
+                   "-show_entries", "format=duration", "-of", "json", str(video)])
+    info = json.loads(res.stdout)
+    st = (info.get("streams") or [{}])[0]
+    return _probe_duration_from(info, st)
 
 
 def probe_video(video: Path) -> dict:
     res = run_cmd(["ffprobe", "-v", "error", "-select_streams", "v:0",
-                   "-show_entries", "stream=width,height,r_frame_rate,nb_frames",
+                   "-show_entries", "stream=width,height,r_frame_rate,avg_frame_rate,nb_frames,duration",
                    "-show_entries", "format=duration", "-of", "json", str(video)])
     info = json.loads(res.stdout)
     st = (info.get("streams") or [{}])[0]
-    num, den = (st.get("r_frame_rate") or "25/1").split("/")
+    fps = parse_frame_rate(st.get("r_frame_rate")) or parse_frame_rate(st.get("avg_frame_rate")) or 25.0
     return {
         "width": st.get("width"), "height": st.get("height"),
-        "fps": float(num) / float(den or 1),
-        "duration": float(info["format"]["duration"]),
+        "fps": fps,
+        "duration": _probe_duration_from(info, st),
     }
 
 
