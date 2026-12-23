@@ -20,9 +20,11 @@ def probe_video(video: Path) -> dict:
     info = json.loads(res.stdout)
     st = (info.get("streams") or [{}])[0]
     num, den = (st.get("r_frame_rate") or "25/1").split("/")
+    # ffprobe reports "0/0" when it cannot tell the frame rate; fall back to 25 like scenes.py does.
+    fps = float(num) / float(den) if float(den or 0) and float(num) else 25.0
     return {
         "width": st.get("width"), "height": st.get("height"),
-        "fps": float(num) / float(den or 1),
+        "fps": fps,
         "duration": float(info["format"]["duration"]),
     }
 
