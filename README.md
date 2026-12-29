@@ -25,8 +25,8 @@ python3.12 -m venv .venv
 
 cp .env.example .env      # then put ONE model API key in .env (never commit it; .env is git-ignored)
 
-.venv/bin/python run.py --video clip.mp4 --out out/ [--srt clip.srt]             # English (default)
-.venv/bin/python run.py --lang zh --video clip.mp4 --out out/ [--srt clip.srt]   # Mandarin
+.venv/bin/python run.py --video clip.mp4 --out out/ [--srt clip.srt] [--characters cast.json]             # English (default)
+.venv/bin/python run.py --lang zh --video clip.mp4 --out out/ [--srt clip.srt] [--characters cast.json]   # Mandarin
 ```
 
 API keys are read only from the environment, or from a local `.env` file that `run.py` loads into the environment. Real environment variables take precedence.
@@ -45,7 +45,7 @@ Useful options:
 - `--reuse` reuses stems, dialogue, shots, LLM responses and TTS already in `--out`. LLM responses are reused only if the request is byte-identical.
 - `--density 0.3–1.0` sets how much of each dialogue gap narration may fill (default 1.0; 0.5 leaves about half of each gap silent).
 - `--max-windows N` processes only the first N windows, for cheap API tests (0 means all). `--stop-after windows|grids|llm|tts` stops early for debugging.
-- `characters.json` is a hand-filled cast list (name + visible description). Leave it empty and the model uses consistent visible identifiers ("the woman in the red dress").
+- `--characters cast.json` loads a hand-filled cast list (name + visible description). Omit it and the model uses consistent visible identifiers ("the woman in the red dress"). `characters.json` is the Tears of Steel example list; pass `--characters characters.json` to use it.
 - Model weights (demucs, FunASR, Whisper) download into the project's `.cache/`.
 
 ## Outputs
@@ -150,7 +150,7 @@ End-to-end checks on a synthetic clip:
 Clip: Blender Foundation's open movie *Tears of Steel* (CC-BY 3.0), 0:00–8:00 at 1280x534, with the official English subtitles (76 cues). Model `gpt-6-luna` (OpenAI), voice `en-US-JennyNeural`. The cast list holds only the three characters verifiable from frames and dialogue: Thom (young and old), Celia and Barley.
 
 ```bash
-.venv/bin/python run.py --video tears_of_steel_0-8min.mp4 --srt tears_of_steel_0-8min.en.srt --out out --provider openai --clean
+.venv/bin/python run.py --video tears_of_steel_0-8min.mp4 --srt tears_of_steel_0-8min.en.srt --characters characters.json --out out --provider openai --clean
 ```
 
 Full run, CPU, models cached:

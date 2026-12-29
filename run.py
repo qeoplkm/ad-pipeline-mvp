@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Minimal audio-description pipeline (English by default, Mandarin with --lang zh).
 
-    python run.py --video clip.mp4 --out out/ [--srt clip.srt] [--lang en|zh] [--provider gemini|claude|openai|mock]
+    python run.py --video clip.mp4 --out out/ [--srt clip.srt] [--characters cast.json] [--lang en|zh] [--provider gemini|claude|openai|mock]
 
 Outputs (under --out): windows.json, grids/*.jpg, narrations.json, tts/*.wav, ad.vtt, mixed.mp3 (+ ad_track.wav,
 dialogue.json, scenes.json, stats.json, timings.json, report.md).
@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from adpipe.config import Config  # noqa: E402
-from adpipe.util import PROJECT_ROOT, Timings, load_dotenv, log, read_json, setup_caches, write_json  # noqa: E402
+from adpipe.util import Timings, load_dotenv, log, read_json, setup_caches, write_json  # noqa: E402
 
 
 def parse_args():
@@ -26,7 +26,9 @@ def parse_args():
     ap.add_argument("--out", default="out", help="output directory")
     ap.add_argument("--lang", default="en", choices=["en", "zh"], help="language of the film / narration (default en)")
     ap.add_argument("--srt", help="optional subtitle file; cue times are used and calibrated with VAD")
-    ap.add_argument("--characters", default=str(PROJECT_ROOT / "characters.json"))
+    ap.add_argument("--characters", default=None,
+                    help="JSON cast list (name + visible description). Omit to let the model use visible identifiers. "
+                         "characters.json is the Tears of Steel example list, not a default.")
     ap.add_argument("--provider", default="auto", choices=["auto", "gemini", "claude", "openai", "mock"])
     ap.add_argument("--model", help="override model id (default per provider, or env AD_MODEL)")
     ap.add_argument("--voice", help="edge-tts voice; default en-US-JennyNeural (en) / zh-CN-XiaoxiaoNeural (zh); "
@@ -49,10 +51,13 @@ def parse_args():
     return args
 
 
-def load_characters(path: str) -> list[dict]:
+def load_characters(path: str | None) -> list[dict]:
+    """Load a cast list. None means no list was given, so the model uses visible identifiers."""
+    if not path:
+        return []
     p = Path(path)
     if not p.exists():
-        return []
+        sys.exit(f"characters file not found: {p}")
     data = read_json(p)
     chars = data.get("characters", []) if isinstance(data, dict) else data
     return [c for c in chars if isinstance(c, dict) and c.get("name")]
@@ -73,6 +78,8 @@ def main():
     video = Path(args.video).resolve()
     if not video.exists():
         sys.exit(f"video not found: {video}")
+    if args.characters and not Path(args.characters).exists():
+        sys.exit(f"characters file not found: {args.characters}")
     out = Path(args.out).resolve()
     if args.clean and out.exists():
         shutil.rmtree(out)
