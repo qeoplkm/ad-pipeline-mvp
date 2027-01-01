@@ -73,6 +73,9 @@ def main():
     video = Path(args.video).resolve()
     if not video.exists():
         sys.exit(f"video not found: {video}")
+    if args.srt and not Path(args.srt).is_file():
+        # Fail now rather than after audio extraction and demucs, which can take minutes.
+        sys.exit(f"subtitle file not found: {Path(args.srt).resolve()}")
     out = Path(args.out).resolve()
     if args.clean and out.exists():
         shutil.rmtree(out)
